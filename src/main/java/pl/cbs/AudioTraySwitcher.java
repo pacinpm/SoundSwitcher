@@ -30,8 +30,11 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
 
-import static java.lang.Math.min;
+import static java.lang.Math.max;
 
 public class AudioTraySwitcher {
 
@@ -41,8 +44,11 @@ public class AudioTraySwitcher {
     public static final String PACTL = "pactl";
     private static JPopupMenu swingMenu;
 
+    private static TrayIcon trayIcon;
+
     static void main(String[] args) {
-        // Obsługa przełączania przyciskiem (argument --next)
+        loadConfig();
+
         if (args.length > 0 && args[0].equals("--next")) {
             cycleNextSink();
             return;
@@ -59,8 +65,11 @@ public class AudioTraySwitcher {
         }
 
         final SystemTray tray = SystemTray.getSystemTray();
-        TrayIcon trayIcon = new TrayIcon(loadTrayImage(), "Sound Switcher");
-        trayIcon.setImageAutoSize(false);
+
+        trayIcon = new TrayIcon(createDynamicIcon(""), "Sound Switcher");
+        trayIcon.setImageAutoSize(true);
+
+        updateTrayIcon();
 
         swingMenu = new JPopupMenu();
 
@@ -78,7 +87,6 @@ public class AudioTraySwitcher {
 
                     swingMenu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
                         public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
-                            // we don't need that
                         }
 
                         public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
@@ -99,19 +107,86 @@ public class AudioTraySwitcher {
         }
     }
 
+    private static void updateTrayIcon() {
+        if (trayIcon == null) return;
+
+        String activeId = getActiveSinkId();
+        String displayName = "?";
+
+        for (String[] sink : getSinks()) {
+            if (sink[0].equals(activeId)) {
+                String technicalName = sink[1];
+                displayName = config.getProperty(technicalName);
+                if (displayName == null) {
+                    displayName = technicalName;
+                }
+                break;
+            }
+        }
+
+        trayIcon.setImage(createDynamicIcon(displayName));
+        trayIcon.setToolTip("Audio: " + displayName);
+    }
+
+    private static Image createDynamicIcon(String text) {
+        String iconChar = "\uD83C\uDFB5"; //  🎵
+        int codePoint;
+
+        if (text != null && !text.isBlank()) {
+            String trimmed = text.trim();
+            if (!trimmed.isEmpty()) {
+                codePoint = trimmed.codePointAt(0);
+                iconChar = new String(Character.toChars(codePoint));
+            }
+        }
+
+        Font font = new Font("Display", Font.PLAIN, 32);
+
+        BufferedImage tempImg = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D gTemp = tempImg.createGraphics();
+        gTemp.setFont(font);
+        int size = textSize(gTemp, font, iconChar);
+        gTemp.dispose();
+
+        BufferedImage sourceImage = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = sourceImage.createGraphics();
+
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION, RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+
+        g2.setColor(Color.BLACK);
+        g2.fillRect(0, 0, size, size);
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(font);
+
+        g2.drawString(iconChar, 0, size / 2 + 2);
+        g2.dispose();
+
+        return sourceImage.getScaledInstance(size, size, Image.SCALE_SMOOTH);
+    }
+
+    private static int textSize(Graphics2D graphics, Font font, String text) {
+        FontMetrics metrics = graphics.getFontMetrics(font);
+        int hgt = metrics.getHeight();
+        int adv = metrics.stringWidth(text);
+        Dimension size = new Dimension(adv + 2, hgt + 2);
+        return max(size.width, size.height);
+    }
+
     private static void cycleNextSink() {
         List<String[]> sinks = getSinks();
         String activeId = getActiveSinkId();
 
         for (int i = 0; i < sinks.size(); i++) {
             if (sinks.get(i)[0].equals(activeId)) {
-                // Wybieramy następny element (z zapętleniem)
                 int nextIndex = (i + 1) % sinks.size();
                 setSink(sinks.get(nextIndex)[0]);
                 return;
             }
         }
-        // Jeśli nie znaleziono aktywnego na liście, ustaw pierwszy lepszy
         if (!sinks.isEmpty()) setSink(sinks.getFirst()[0]);
     }
 
@@ -121,7 +196,6 @@ public class AudioTraySwitcher {
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
             String name = r.readLine();
             if (name != null) {
-                // Musimy znaleźć ID odpowiadające tej nazwie
                 for (String[] sink : getSinks()) {
                     if (sink[1].equals(name)) return sink[0];
                 }
@@ -131,25 +205,6 @@ public class AudioTraySwitcher {
         return "";
     }
 
-    private static Image loadTrayImage() {
-        try {
-            java.net.URL imageURL = AudioTraySwitcher.class.getResource("/icon2.png");
-            if (imageURL != null) {
-                ImageIcon icon = new ImageIcon(imageURL);
-
-                // Pobieramy rozmiar zalecany przez systemowy zasobnik
-                Dimension trayIconSize = SystemTray.getSystemTray().getTrayIconSize();
-                int width = (int) trayIconSize.getWidth();
-                int height = (int) trayIconSize.getHeight();
-
-                // Skalujemy obraz do rozmiaru akceptowanego przez Ubuntu
-                return icon.getImage().getScaledInstance(min(16, width), min(16, height), Image.SCALE_SMOOTH);
-            }
-        } catch (Exception e) {
-            System.err.println("Błąd ładowania ikony: " + e.getMessage());
-        }
-        return createFallbackImage();
-    }
 
     private static void rebuildSwingMenu() {
         swingMenu.removeAll();
@@ -166,7 +221,6 @@ public class AudioTraySwitcher {
                 displayName = technicalName.replace("alsa_output.", "").replace("_", " ");
             }
 
-            // Oznaczenie aktywnego elementu
             boolean isActive = sink[0].equals(activeId);
             String prefix = isActive ? "● " : "   ";
 
@@ -177,7 +231,7 @@ public class AudioTraySwitcher {
         }
 
         swingMenu.addSeparator();
-        JMenuItem exitItem = new JMenuItem("Zamknij");
+        JMenuItem exitItem = new JMenuItem("Close");
         exitItem.setFont(UBUNTU_FONT);
         exitItem.addActionListener(_ -> System.exit(0));
         swingMenu.add(exitItem);
@@ -201,6 +255,7 @@ public class AudioTraySwitcher {
     private static void setSink(String id) {
         try {
             new ProcessBuilder(PACTL, "set-default-sink", id).start();
+
             Process p = new ProcessBuilder(PACTL, "list", "short", "sink-inputs").start();
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
             String line;
@@ -208,6 +263,9 @@ public class AudioTraySwitcher {
                 String inputId = line.split("\t")[0];
                 new ProcessBuilder(PACTL, "move-sink-input", inputId, id).start();
             }
+
+            SwingUtilities.invokeLater(AudioTraySwitcher::updateTrayIcon);
+
         } catch (Exception e) {//ignore
         }
     }
@@ -215,7 +273,7 @@ public class AudioTraySwitcher {
     private static void loadConfig() {
         File file = new File(CONFIG_PATH);
         if (!file.exists()) {
-            var _= file.getParentFile().mkdirs();
+            var _ = file.getParentFile().mkdirs();
             return;
         }
         try (FileInputStream fis = new FileInputStream(file);
@@ -223,18 +281,5 @@ public class AudioTraySwitcher {
             config.load(isr);
         } catch (Exception e) {//ignore
         }
-    }
-
-    private static Image createFallbackImage() {
-        BufferedImage bufferedImage = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = bufferedImage.createGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(new Color(0, 122, 255));
-        g2.fillOval(4, 4, 24, 24);
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font("SansSerif", Font.BOLD, 18));
-        g2.drawString("A", 9, 22);
-        g2.dispose();
-        return bufferedImage;
     }
 }

@@ -86,6 +86,14 @@ The core functionality operates on a "next sink" principle. When triggered, the 
 3. Calculates the **next** index in the list (looping back to the start if necessary).
 4. Executes `pactl set-default-sink` for the new target.
 
+## Installation (Ubuntu/Debian)
+
+1. Download the latest `.deb` package from the [Releases](https://github.com/pacinpm/SoundSwitcher/releases) page.
+2. Install it using the following command:
+   ```bash
+   sudo apt install ./soundswitcher_1.2_all.deb
+   
+
 ## License
 
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
