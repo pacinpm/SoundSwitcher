@@ -40,6 +40,7 @@ public class AudioTraySwitcher {
     public static final String PACTL = "pactl";
     private static JPopupMenu swingMenu;
     private static TrayIcon trayIcon;
+    private static String lastKnownSinkId = "";
 
     private AudioTraySwitcher() {
     }
@@ -68,6 +69,7 @@ public class AudioTraySwitcher {
         trayIcon.setImageAutoSize(true);
 
         updateTrayIcon();
+        startWatcher();
 
         swingMenu = new JPopupMenu();
 
@@ -106,10 +108,23 @@ public class AudioTraySwitcher {
         }
     }
 
+    private static void startWatcher() {
+        Timer timer = new Timer(2000, _ -> {
+            String currentId = getActiveSinkId();
+
+            if (!currentId.equals(lastKnownSinkId)) {
+                updateTrayIcon();
+            }
+        });
+        timer.setRepeats(true);
+        timer.start();
+    }
+
     private static void updateTrayIcon() {
         if (trayIcon == null) return;
 
         String activeId = getActiveSinkId();
+        lastKnownSinkId = activeId;
         String displayName = "?";
 
         for (String[] sink : getSinks()) {
