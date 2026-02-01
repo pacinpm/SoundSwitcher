@@ -1,3 +1,20 @@
+/*
+ * SoundSwitcher - A system tray audio output switcher for Linux.
+ * Copyright (C) 2026 Marcin Wieczorek
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
 package pl.cbs;
 
 import javax.swing.*;
@@ -19,12 +36,12 @@ import static java.lang.Math.min;
 public class AudioTraySwitcher {
 
     private static final Properties config = new Properties();
-    private static final String CONFIG_PATH = Paths.get(System.getProperty("user.home"), ".config", "audio-switcher", "config.properties").toString();
+    private static final String CONFIG_PATH = Paths.get(System.getProperty("user.home"), ".config", "soundswitcher", "config.properties").toString();
     private static final Font UBUNTU_FONT = new Font("Dialog", Font.PLAIN, 18);
     public static final String PACTL = "pactl";
     private static JPopupMenu swingMenu;
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         // Obsługa przełączania przyciskiem (argument --next)
         if (args.length > 0 && args[0].equals("--next")) {
             cycleNextSink();
@@ -38,12 +55,11 @@ public class AudioTraySwitcher {
 
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (Exception _) {
         }
 
         final SystemTray tray = SystemTray.getSystemTray();
-        TrayIcon trayIcon = new TrayIcon(loadTrayImage(), "Audio Switcher");
+        TrayIcon trayIcon = new TrayIcon(loadTrayImage(), "Sound Switcher");
         trayIcon.setImageAutoSize(false);
 
         swingMenu = new JPopupMenu();
@@ -156,14 +172,14 @@ public class AudioTraySwitcher {
 
             JMenuItem item = new JMenuItem(prefix + displayName);
             item.setFont(isActive ? UBUNTU_FONT.deriveFont(Font.BOLD) : UBUNTU_FONT);
-            item.addActionListener(e -> setSink(sink[0]));
+            item.addActionListener(_ -> setSink(sink[0]));
             swingMenu.add(item);
         }
 
         swingMenu.addSeparator();
         JMenuItem exitItem = new JMenuItem("Zamknij");
         exitItem.setFont(UBUNTU_FONT);
-        exitItem.addActionListener(e -> System.exit(0));
+        exitItem.addActionListener(_ -> System.exit(0));
         swingMenu.add(exitItem);
     }
 
@@ -199,8 +215,7 @@ public class AudioTraySwitcher {
     private static void loadConfig() {
         File file = new File(CONFIG_PATH);
         if (!file.exists()) {
-             file.getParentFile().mkdirs();
-             file.getParentFile().mkdirs();
+            var _= file.getParentFile().mkdirs();
             return;
         }
         try (FileInputStream fis = new FileInputStream(file);
