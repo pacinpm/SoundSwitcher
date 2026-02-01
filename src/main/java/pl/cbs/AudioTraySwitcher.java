@@ -30,21 +30,19 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
 
 import static java.lang.Math.max;
 
 public class AudioTraySwitcher {
-
     private static final Properties config = new Properties();
     private static final String CONFIG_PATH = Paths.get(System.getProperty("user.home"), ".config", "soundswitcher", "config.properties").toString();
     private static final Font UBUNTU_FONT = new Font("Dialog", Font.PLAIN, 18);
     public static final String PACTL = "pactl";
     private static JPopupMenu swingMenu;
-
     private static TrayIcon trayIcon;
+
+    private AudioTraySwitcher() {
+    }
 
     static void main(String[] args) {
         loadConfig();
@@ -61,7 +59,7 @@ public class AudioTraySwitcher {
 
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception _) {
+        } catch (Exception _) {//ignored
         }
 
         final SystemTray tray = SystemTray.getSystemTray();
@@ -87,6 +85,7 @@ public class AudioTraySwitcher {
 
                     swingMenu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
                         public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+                            //not used
                         }
 
                         public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
@@ -103,7 +102,7 @@ public class AudioTraySwitcher {
 
         try {
             tray.add(trayIcon);
-        } catch (AWTException e) {//ignore
+        } catch (AWTException _) {//ignore
         }
     }
 
@@ -200,7 +199,7 @@ public class AudioTraySwitcher {
                     if (sink[1].equals(name)) return sink[0];
                 }
             }
-        } catch (Exception e) {//ignore
+        } catch (Exception _) {//ignore
         }
         return "";
     }
@@ -247,7 +246,7 @@ public class AudioTraySwitcher {
                 String[] parts = line.split("\t");
                 if (parts.length >= 2) sinks.add(new String[]{parts[0], parts[1]});
             }
-        } catch (Exception e) {//ignore
+        } catch (Exception _) {//ignore
         }
         return sinks;
     }
@@ -266,7 +265,7 @@ public class AudioTraySwitcher {
 
             SwingUtilities.invokeLater(AudioTraySwitcher::updateTrayIcon);
 
-        } catch (Exception e) {//ignore
+        } catch (Exception _) {//ignore
         }
     }
 
@@ -279,7 +278,7 @@ public class AudioTraySwitcher {
         try (FileInputStream fis = new FileInputStream(file);
              InputStreamReader isr = new InputStreamReader(fis, StandardCharsets.UTF_8)) {
             config.load(isr);
-        } catch (Exception e) {//ignore
+        } catch (Exception _) {//ignore
         }
     }
 }
