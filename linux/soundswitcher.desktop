@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=SoundSwitcher
-Comment=Przełącznik wyjść audio
-# TUTAJ PODAJ PEŁNĄ ŚCIEŻKĘ DO JAR-A
-Exec=java -jar /home/marcin/IdeaProjects/SoundSwitcher/target/SoundSwitcher.jar
-Icon=audio-card
-Terminal=false
-Categories=AudioVideo;Audio;

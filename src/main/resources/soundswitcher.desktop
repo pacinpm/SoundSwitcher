@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SoundSwitcher
+Comment=Audio output switcher
+Exec=soundswitcher
+Icon=audio-card
+Terminal=false
+Categories=AudioVideo;Audio;

@@ -1,0 +1,9 @@
+Package: soundswitcher
+Version: [[version]]
+Section: utils
+Priority: optional
+Architecture: all
+Depends: openjdk-25-jre, libfontconfig1, pulseaudio-utils
+Maintainer: Marcin Wieczorek <marcin@clockwork-bits.com>
+Description: Quick audio output switcher
+ A simple Java system tray application to switch audio sinks via pactl.
